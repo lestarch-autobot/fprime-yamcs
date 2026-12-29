@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -46,19 +48,57 @@ class FprimeVectorSizeDecoderTest {
     void eachVectorIsSizedByItsOwnSize() {
         ContainerProcessingResult result = process(0, 2, 10, 11, 0, 0, 0, 3, 20, 21, 22, 0, 1, 30, 99);
 
-        int[][] expected = { { 10, 11 }, {}, { 20, 21, 22 }, { 30 } };
+        assertVectors(new int[][] { { 10, 11 }, {}, { 20, 21, 22 }, { 30 } }, 99, result, "");
+    }
+
+    /** The seed is new for each run and part of each failure. Set FPRIME_YAMCS_TEST_SEED to it to repeat the run. */
+    @Test
+    void randomVectors() {
+        String configured = System.getenv("FPRIME_YAMCS_TEST_SEED");
+        long seed = configured == null || configured.isEmpty() ? System.nanoTime() : Long.parseLong(configured);
+        Random random = new Random(seed);
+        for (int round = 0; round < 500; round++) {
+            String context = "FPRIME_YAMCS_TEST_SEED=" + seed + ", round " + round;
+            int[][] vectors = new int[4][];
+            // One vector in some rounds is above the maximum size of 3
+            int oversized = random.nextInt(5) == 0 ? random.nextInt(vectors.length) : -1;
+            List<Integer> packet = new ArrayList<>();
+            for (int i = 0; i < vectors.length; i++) {
+                int size = i == oversized ? 4 + random.nextInt(0xFFFC) : random.nextInt(4);
+                packet.add(size >> 8);
+                packet.add(size & 0xFF);
+                vectors[i] = random.ints(Math.min(size, 10), 0, 256).toArray();
+                for (int item : vectors[i]) {
+                    packet.add(item);
+                }
+            }
+            int after = random.nextInt(256);
+            packet.add(after);
+
+            ContainerProcessingResult result = process(packet.stream().mapToInt(Integer::intValue).toArray());
+            if (oversized >= 0) {
+                assertNotNull(result.exception, context);
+                assertNull(value(result, "vectors"), context);
+            } else {
+                assertNull(result.exception, context);
+                assertVectors(vectors, after, result, context);
+            }
+        }
+    }
+
+    private static void assertVectors(int[][] expected, int after, ContainerProcessingResult result, String context) {
         ArrayValue vectors = (ArrayValue) value(result, "vectors").getEngValue();
         for (int i = 0; i < expected.length; i++) {
             AggregateValue vector = (AggregateValue) vectors.getElementValue(i);
-            assertEquals(Integer.toString(expected[i].length), vector.getMemberValue("size").getStringValue());
+            assertEquals(Integer.toString(expected[i].length), vector.getMemberValue("size").getStringValue(), context);
             ArrayValue items = (ArrayValue) vector.getMemberValue("items");
-            assertEquals(expected[i].length, items.flatLength());
+            assertEquals(expected[i].length, items.flatLength(), context);
             for (int j = 0; j < expected[i].length; j++) {
-                assertEquals(expected[i][j], items.getElementValue(j).getUint32Value());
+                assertEquals(expected[i][j], items.getElementValue(j).getUint32Value(), context);
             }
         }
         // The item after the vectors is read from the right offset
-        assertEquals(99, value(result, "after").getEngValue().getUint32Value());
+        assertEquals(after, value(result, "after").getEngValue().getUint32Value(), context);
     }
 
     @Test

@@ -285,7 +285,8 @@ telemetry channel splitter decode with `fprime-gds`, and need a release of it th
 
 > [!WARNING]
 > A telemetry packet holding an **empty** nested vector is dropped by YAMCS 5.14.2: its parameter archive fails on an
-> empty array within a value (`BasicParameterList.addArray`). Vectors that are channels themselves may be empty.
+> empty array within a value (`BasicParameterList.addArray`). Vectors that are channels themselves may be empty; an
+> empty one of enumerations or booleans is shown as invalid, with its size of 0.
 
 ## Packages and Licensing
 
