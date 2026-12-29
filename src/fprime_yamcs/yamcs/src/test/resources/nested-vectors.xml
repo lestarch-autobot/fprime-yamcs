@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Packet of a 4-item array of U8 vectors: 16-bit size, then up to 3 items each. As fprime-xtce generates. -->
+<SpaceSystem name="Test" xmlns="http://www.omg.org/spec/XTCE/20180204">
+  <TelemetryMetaData>
+    <ParameterTypeSet>
+      <IntegerParameterType name="U8" signed="false">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="ScratchType" signed="true" sizeInBits="64"/>
+      <StringParameterType name="SizeType">
+        <BinaryDataEncoding>
+          <SizeInBits><FixedValue>16</FixedValue></SizeInBits>
+          <FromBinaryTransformAlgorithm name="FprimeVectorSize">
+            <AlgorithmText language="java">org.yamcs.mdb.FprimeVectorSizeDecoder({parameter: /Test/fprime_vector_size, max: 3})</AlgorithmText>
+          </FromBinaryTransformAlgorithm>
+        </BinaryDataEncoding>
+      </StringParameterType>
+      <ArrayParameterType name="ItemsType" arrayTypeRef="U8">
+        <DimensionList>
+          <Dimension>
+            <StartingIndex><FixedValue>0</FixedValue></StartingIndex>
+            <EndingIndex>
+              <DynamicValue>
+                <ParameterInstanceRef parameterRef="/Test/fprime_vector_size"/>
+                <LinearAdjustment intercept="-1"/>
+              </DynamicValue>
+            </EndingIndex>
+          </Dimension>
+        </DimensionList>
+      </ArrayParameterType>
+      <AggregateParameterType name="VectorType">
+        <MemberList>
+          <Member name="size" typeRef="SizeType"/>
+          <Member name="items" typeRef="ItemsType"/>
+        </MemberList>
+      </AggregateParameterType>
+      <ArrayParameterType name="VectorsType" arrayTypeRef="VectorType">
+        <DimensionList>
+          <Dimension>
+            <StartingIndex><FixedValue>0</FixedValue></StartingIndex>
+            <EndingIndex><FixedValue>3</FixedValue></EndingIndex>
+          </Dimension>
+        </DimensionList>
+      </ArrayParameterType>
+    </ParameterTypeSet>
+    <ParameterSet>
+      <Parameter name="fprime_vector_size" parameterTypeRef="ScratchType"/>
+      <Parameter name="vectors" parameterTypeRef="VectorsType"/>
+      <Parameter name="after" parameterTypeRef="U8"/>
+    </ParameterSet>
+    <ContainerSet>
+      <SequenceContainer name="Packet">
+        <EntryList>
+          <ParameterRefEntry parameterRef="vectors"/>
+          <ParameterRefEntry parameterRef="after"/>
+        </EntryList>
+      </SequenceContainer>
+    </ContainerSet>
+  </TelemetryMetaData>
+</SpaceSystem>
