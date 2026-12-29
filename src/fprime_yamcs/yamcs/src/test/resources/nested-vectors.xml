@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Packet of a 4-item array of U8 vectors: 16-bit size, then up to 3 items each. As fprime-xtce generates. -->
+<!-- Packet of a 4-item array of U8 vectors: 16-bit size, then up to 3 items each. As fprime-xtce generates.
+     Packet64 holds one such vector with a 64-bit size. -->
 <SpaceSystem name="Test" xmlns="http://www.omg.org/spec/XTCE/20180204">
   <TelemetryMetaData>
     <ParameterTypeSet>
@@ -10,6 +11,14 @@
       <StringParameterType name="SizeType">
         <BinaryDataEncoding>
           <SizeInBits><FixedValue>16</FixedValue></SizeInBits>
+          <FromBinaryTransformAlgorithm name="FprimeVectorSize">
+            <AlgorithmText language="java">org.yamcs.mdb.FprimeVectorSizeDecoder({parameter: /Test/fprime_vector_size, max: 3})</AlgorithmText>
+          </FromBinaryTransformAlgorithm>
+        </BinaryDataEncoding>
+      </StringParameterType>
+      <StringParameterType name="SizeType64">
+        <BinaryDataEncoding>
+          <SizeInBits><FixedValue>64</FixedValue></SizeInBits>
           <FromBinaryTransformAlgorithm name="FprimeVectorSize">
             <AlgorithmText language="java">org.yamcs.mdb.FprimeVectorSizeDecoder({parameter: /Test/fprime_vector_size, max: 3})</AlgorithmText>
           </FromBinaryTransformAlgorithm>
@@ -34,6 +43,12 @@
           <Member name="items" typeRef="ItemsType"/>
         </MemberList>
       </AggregateParameterType>
+      <AggregateParameterType name="VectorType64">
+        <MemberList>
+          <Member name="size" typeRef="SizeType64"/>
+          <Member name="items" typeRef="ItemsType"/>
+        </MemberList>
+      </AggregateParameterType>
       <ArrayParameterType name="VectorsType" arrayTypeRef="VectorType">
         <DimensionList>
           <Dimension>
@@ -46,12 +61,19 @@
     <ParameterSet>
       <Parameter name="fprime_vector_size" parameterTypeRef="ScratchType"/>
       <Parameter name="vectors" parameterTypeRef="VectorsType"/>
+      <Parameter name="vector64" parameterTypeRef="VectorType64"/>
       <Parameter name="after" parameterTypeRef="U8"/>
     </ParameterSet>
     <ContainerSet>
       <SequenceContainer name="Packet">
         <EntryList>
           <ParameterRefEntry parameterRef="vectors"/>
+          <ParameterRefEntry parameterRef="after"/>
+        </EntryList>
+      </SequenceContainer>
+      <SequenceContainer name="Packet64">
+        <EntryList>
+          <ParameterRefEntry parameterRef="vector64"/>
           <ParameterRefEntry parameterRef="after"/>
         </EntryList>
       </SequenceContainer>
