@@ -642,6 +642,24 @@ def secondary_ports(index: int, uplink_port: int, downlink_port: int, tm_inject_
     return uplink_port + offset, downlink_port + offset, tm_inject_port + offset
 
 
+def stream_section(stream_config: dict, stream_type: str) -> list:
+    """ Entries of a streamConfig section, whatever the case of its key
+
+    YAMCS reads the stream types case-insensitively and the shipped configuration spells `TC` in upper case (so it
+    sorts before `sqlFile`); a second key differing only in case must not be added.
+
+    Args:
+        stream_config: the instance's streamConfig mapping
+        stream_type: "tm" or "tc"
+    Returns:
+        the section's list, created under `stream_type` when the configuration has none
+    """
+    for key in stream_config:
+        if key.lower() == stream_type.lower():
+            return stream_config[key]
+    return stream_config.setdefault(stream_type, [])
+
+
 def bind_stream(stream_config: dict, stream_type: str, stream_name: str, key: str, value: Any):
     """ Set a property on a named stream entry of a YAMCS streamConfig section
 
@@ -652,7 +670,7 @@ def bind_stream(stream_config: dict, stream_type: str, stream_name: str, key: st
         key: property to set (e.g. "rootContainer", "tcPatterns")
         value: property value
     """
-    for entry in stream_config.get(stream_type, []):
+    for entry in stream_section(stream_config, stream_type):
         if isinstance(entry, dict) and entry.get("name") == stream_name:
             entry[key] = value
             return
@@ -758,9 +776,9 @@ def configure_secondary_spacecraft(instance_config: dict, mdb_directory: Path, d
             split_link = copy.deepcopy(split_template)
             split_link.update(name=f"UDP_TM_SPLIT_IN_{name}", port=inject, stream=tm_stream)
             instance_config["dataLinks"].append(split_link)
-        stream_config.setdefault("tm", []).append(
+        stream_section(stream_config, "tm").append(
             {"name": tm_stream, "processor": "realtime", "rootContainer": f"/{name}/{XTCE_ROOT_CONTAINER}"})
-        stream_config.setdefault("tc", []).append(
+        stream_section(stream_config, "tc").append(
             {"name": tc_stream, "processor": "realtime", "tcPatterns": [f"/{name}/.*"]})
 
         secondary_path = str(Path(secondary).resolve())

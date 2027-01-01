@@ -257,6 +257,18 @@ class TestSecondarySpacecraft:
                                           "tcPatterns": ["/Ground_Ground/.*"]}
         assert "rootContainer" not in tm["tm_dump"]
 
+    def test_shipped_configuration_tc_section_reused(self, tmp_path):
+        """The shipped configuration spells the TC section `TC`; no second `tc` key is added"""
+        config = shipped_instance_config()
+        self.configure(tmp_path, config, [write_dictionary(tmp_path / "ground.json", "Ground.Ground", 71)])
+        tc_keys = [key for key in config["streamConfig"] if key.lower() == "tc"]
+        assert tc_keys == ["TC"]
+        tc = {entry["name"]: entry for entry in config["streamConfig"]["TC"]}
+        assert tc["tc_realtime"]["tcPatterns"] == ["/Ref_Ref/.*"]
+        assert tc["tc_Ground_Ground"]["tcPatterns"] == ["/Ground_Ground/.*"]
+        keys = list(yaml.safe_load(yaml.safe_dump(config))["streamConfig"])
+        assert keys.index("TC") < keys.index("sqlFile")
+
     def test_secondary_processors_added(self, tmp_path):
         config = instance_config()
         ground = write_dictionary(tmp_path / "ground.json", "Ground.Ground", 71)
